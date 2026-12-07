@@ -1,82 +1,61 @@
 
 <?php
-$db = new Database();
-$barang = $db->getAllBarang();
-?>
+session_start();
 
-<h2>Daftar Barang</h2>
+require_once __DIR__ . "/class/Database.php";
+require_once __DIR__ . "/class/Form.php";
+require_once __DIR__ . "/class/Auth.php";
 
-<p>
-    <a href="/lab10_php_oop/barang/tambah">+ Tambah Barang</a>
-</p>
+$path = $_SERVER["PATH_INFO"] ?? "/artikel/index";
+$segments = array_values(array_filter(explode("/", trim($path, "/"))));
 
-<table border="1" cellpadding="8">
-    <tr>
-        <th>No</th>
-        <th>Gambar</th>
-        <th>Nama Barang</th>
-        <th>Kategori</th>
-        <th>Harga Jual</th>
-        <th>Harga Beli</th>
-        <th>Stok</th>
-        <th>Aksi</th>
-    </tr>
+$module = $segments[0] ?? "artikel";
+$page = $segments[1] ?? "index";
 
-    <?php if (!empty($barang)): ?>
-        <?php $no = 1; ?>
-        <?php foreach ($barang as $row): ?>
-            <tr>
-                <td><?= $no++; ?></td>
-              <td>
-    <?php
-   $nama = strtolower($row['nama']);
+$routeKey = $module . "/" . $page;
 
-if (strpos($nama, 'xiaomi') !== false) {
-    $gambar = "images/xiaomi.jpg";
-} elseif (strpos($nama, 'oppo') !== false) {
-    $gambar = "images/oppo.jpg";
-} elseif (strpos($nama, 'samsung') !== false) {
-    $gambar = "images/samsung.jpg";
+$routes = [
+    "artikel/index" => __DIR__ . "/module/artikel/index.php",
+    "artikel/tambah" => __DIR__ . "/module/artikel/tambah.php",
+    "artikel/ubah" => __DIR__ . "/module/artikel/ubah.php",
+
+    "barang/index" => __DIR__ . "/module/barang/index.php",
+    "barang/tambah" => __DIR__ . "/module/barang/tambah.php",
+    "barang/ubah" => __DIR__ . "/module/barang/ubah.php",
+    "barang/hapus" => __DIR__ . "/module/barang/hapus.php",
+
+    "auth/register" => __DIR__ . "/module/auth/register.php",
+    "auth/login" => __DIR__ . "/module/auth/login.php",
+    "auth/logout" => __DIR__ . "/module/auth/logout.php",
+
+    "dashboard/index" => __DIR__ . "/module/dashboard/index.php",
+    "admin/kelola" => __DIR__ . "/module/admin/kelola.php",
+    "auth/profile" => __DIR__ . "/module/auth/profile.php",
+];
+
+$protectedRoutes = [
+    "dashboard/index",
+    "artikel/tambah",
+    "artikel/ubah",
+    "barang/tambah",
+    "barang/ubah",
+    "barang/hapus",
+    "admin/kelola",
+    "auth/profile",
+];
+
+if (in_array($routeKey, $protectedRoutes, true)) {
+    Auth::requireLogin();
+}
+
+include __DIR__ . "/template/header.php";
+
+if (isset($routes[$routeKey])) {
+    require $routes[$routeKey];
 } else {
-    $gambar = $row['gambar'];
+    http_response_code(404);
+    echo "<h2>404 - Halaman Tidak Ditemukan</h2>";
 }
 
-   if (empty($gambar)) {
-    $nama = strtolower($row['nama']);
-
-    if (strpos($nama, 'samsung') !== false) {
-        $gambar = "images/samsung.jpg";
-    } elseif (strpos($nama, 'xiaomi') !== false) {
-        $gambar = "images/xiaomi.jpg";
-    } elseif (strpos($nama, 'oppo') !== false) {
-        $gambar = "images/oppo.jpg";
-    }
-}
-    ?>
-
-    <?php if (!empty($gambar)): ?>
-        <img src="/lab10_php_oop/<?= htmlspecialchars($gambar); ?>" width="80">
-    <?php else: ?>
-        Tidak ada gambar
-    <?php endif; ?>
-</td>
-                <td><?= htmlspecialchars($row['nama']); ?></td>
-                <td><?= htmlspecialchars($row['kategori']); ?></td>
-                <td><?= htmlspecialchars($row['harga_jual']); ?></td>
-                <td><?= htmlspecialchars($row['harga_beli']); ?></td>
-                <td><?= htmlspecialchars($row['stok']); ?></td>
-                <td>
-                    <a href="/lab10_php_oop/barang/ubah?id=<?= $row['id_barang']; ?>">Ubah</a>
-                    |
-                    <a href="/lab10_php_oop/barang/hapus?id=<?= $row['id_barang']; ?>">Hapus</a>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-    <?php else: ?>
-        <tr>
-            <td colspan="8">Belum ada data barang.</td>
-        </tr>
-    <?php endif; ?>
-</table>
-
-<?php $db->close(); ?>
+include __DIR__ . "/template/footer.php";
+?>
